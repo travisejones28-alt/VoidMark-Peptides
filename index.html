@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'">
+<title>Dose Log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dose Log">
+<meta name="theme-color" content="#dfe8ec" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#10222f" media="(prefers-color-scheme:dark)">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:light dark;--bg:#dfe8ec;--sheet:#f7fafb;--ink:#14303f;--soft:#4b6573;--line:#b7c8d0;--act:#0b5f7a;--onact:#fff;--warn:#9a2f1c;--well:#cfdce2}
+@media(prefers-color-scheme:dark){:root{--bg:#10222f;--sheet:#1a3140;--ink:#e6eff3;--soft:#a3bac6;--line:#38525f;--act:#7cc7de;--onact:#0c2430;--warn:#ffab98;--well:#0a1822}}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 100px)}
+main,nav>div{max-width:560px;margin:0 auto}
+h1,h2,h3{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:32px;font-weight:750}
+h2{font-size:21px;margin:30px 0 10px}
+h3{font-size:19px;overflow-wrap:anywhere}
+p{margin:6px 0}
+.soft{color:var(--soft);font-size:15px}
+.warn{color:var(--warn);font-size:15px;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{min-height:46px;border-radius:12px;border:1.5px solid var(--act);background:none;color:var(--act);padding:8px 16px;font-weight:650;cursor:pointer}
+button.go{background:var(--act);color:var(--onact)}
+button.bad{border-color:var(--warn);color:var(--warn)}
+button.plain{border:0;padding:8px 4px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* week organizer */
+.week{display:grid;grid-template-columns:repeat(7,1fr);background:var(--well);border-radius:16px;padding:6px;gap:5px;margin:20px 0 8px}
+.day{background:var(--sheet);border-radius:10px;min-height:88px;padding:7px 2px;text-align:center;font-size:14px;display:flex;flex-direction:column;align-items:center;gap:1px}
+.day b{font-size:18px;font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+.day.now{outline:2.5px solid var(--act)}
+.dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;margin-top:5px}
+.dot{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--cap)}
+.dot.taken{background:var(--cap)}
+.dot.skipped{border-style:dotted;opacity:.7}
+.item{border-top:1px solid var(--line);padding:16px 0}
+.item:last-child{border-bottom:1px solid var(--line)}
+.name{display:flex;gap:11px;align-items:center}
+.cap{flex:none;width:22px;height:22px;border-radius:50%;background:var(--cap);box-shadow:inset 0 0 0 5px #ffffff55}
+nav{position:fixed;inset:auto 0 0;background:var(--sheet);border-top:1px solid var(--line);padding:6px 12px calc(env(safe-area-inset-bottom) + 6px)}
+nav>div{display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;color:var(--soft);padding:8px 2px;font-size:15px}
+nav button[aria-current]{background:var(--bg);color:var(--act)}
+dialog{border:0;width:min(560px,100%);max-width:none;margin:auto auto 0;max-height:92dvh;overflow:auto;background:var(--sheet);color:var(--ink);border-radius:22px 22px 0 0;padding:22px 18px calc(env(safe-area-inset-bottom) + 22px)}
+dialog::backdrop{background:#06121bb0}
+label,legend{display:block;font-weight:600;font-size:15px;margin:15px 0 5px;padding:0}
+input,select,textarea{width:100%;min-width:0;font-size:17px;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:9px 11px}
+input[type=date],input[type=time],input[type=datetime-local]{-webkit-appearance:none;appearance:none;text-align:left}
+fieldset{border:0;padding:0;margin:0;min-width:0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.pick{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.pick label{margin:0;position:relative}
+.pick input{position:absolute;opacity:0;inset:0;height:100%}
+.pick span{display:grid;place-items:center;min-height:44px;border-radius:10px;border:1.5px solid var(--line);font-size:14px}
+.pick input:checked+span{background:var(--act);color:var(--onact);border-color:var(--act)}
+.pick input:focus-visible+span{outline:3px solid var(--act);outline-offset:2px}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:24px;height:24px;min-height:0;flex:none;accent-color:var(--act)}
+#toast{position:fixed;left:18px;right:18px;bottom:calc(env(safe-area-inset-bottom) + 84px);max-width:524px;margin:auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:12px 16px;font-weight:600}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav aria-label="Main"><div id="nav"></div></nav>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".json,application/json" hidden aria-label="Backup file">
+<script>
+'use strict';
+const KEY='doselog.v1', DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], BY=['SU','MO','TU','WE','TH','FR','SA'];
+const CAPS=['#c8432f','#1b8a6b','#d39a12','#7a4fb0','#2f74c0','#c2558c','#5f7d2b','#7b6a5c'];
+const SITES=['Left abdomen','Right abdomen','Left thigh','Right thigh','Left upper arm','Right upper arm'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const p2=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate());
+const hm=d=>p2(d.getHours())+':'+p2(d.getMinutes());
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const add=(s,n)=>{const d=day(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=(a,b)=>Math.round((day(b)-day(a))/864e5);
+const today=()=>ymd(new Date());
+const nice=s=>day(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const clock=t=>{const[h,m]=t.split(':').map(Number);return new Date(2000,0,1,h,m).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+const cap=m=>CAPS[(m?.cap||0)%CAPS.length];
+let tab='today', db=load(), toastT;
+
+function clean(x){
+  if(!x||!Array.isArray(x.meds)||!Array.isArray(x.logs)) throw Error('bad');
+  const D=/^\d{4}-\d\d-\d\d$/,T=/^\d\d:\d\d$/,A=/^\d{4}-\d\d-\d\dT\d\d:\d\d$/,s=v=>v==null?'':String(v);
+  return {v:1,meds:x.meds.map(m=>{
+    if(!m||!m.id||!m.name) throw Error('bad');
+    return {id:s(m.id),name:s(m.name),dose:s(m.dose),unit:s(m.unit),route:s(m.route),freq:['days','every','needed'].includes(m.freq)?m.freq:'needed',
+      days:Array.isArray(m.days)?m.days.map(Number).filter(n=>n>=0&&n<7):[],every:Math.max(1,parseInt(m.every)||1),
+      start:D.test(m.start)?m.start:today(),time:T.test(m.time)?m.time:'09:00',sites:!!m.sites,
+      qty:m.qty===null||m.qty===undefined||m.qty===''||!isFinite(m.qty)?null:Math.max(0,Number(m.qty)),
+      exp:D.test(m.exp)?m.exp:'',notes:s(m.notes),cap:parseInt(m.cap)||0}}),
+  logs:x.logs.map(l=>{
+    if(!l||!l.id||!A.test(l.at)) throw Error('bad');
+    return {id:s(l.id),medId:s(l.medId),name:s(l.name),dose:s(l.dose),unit:s(l.unit),status:l.status==='skipped'?'skipped':'taken',
+      due:D.test(l.due)?l.due:null,at:l.at,site:s(l.site),notes:s(l.notes),counted:!!l.counted}})};
+}
+function load(){const raw=(()=>{try{return localStorage.getItem(KEY)}catch{return null}})();
+  if(!raw) return {v:1,meds:[],logs:[]};
+  try{return clean(JSON.parse(raw))}catch{try{localStorage.setItem(KEY+'.damaged',raw)}catch{}return {v:1,meds:[],logs:[]}}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true}catch{toast('Could not save. Phone storage may be full or private browsing is on.');return false}}
+const TE=$('#toast');
+function toast(t){const e=TE;($('#dlg').open?$('#dlg'):document.body).append(e);e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,3500)}
+
+function dueOn(m,d){
+  if(m.freq==='needed'||d<m.start) return false;
+  return m.freq==='days'?m.days.includes(day(d).getDay()):diff(m.start,d)%m.every===0;
+}
+const logFor=(m,d)=>db.logs.find(l=>l.medId===m.id&&l.due===d);
+const sched=m=>m.freq==='needed'?'As needed':(m.freq==='days'?(m.days.length===7?'Every day':m.days.map(d=>DAYS[d]).join(', ')):(m.every===1?'Every day':'Every '+m.every+' days'))+' at '+clock(m.time);
+const doseText=m=>[m.dose,m.unit].filter(Boolean).join(' ');
+const lastSite=m=>db.logs.filter(l=>l.medId===m.id&&l.site&&l.status==='taken').sort((a,b)=>b.at.localeCompare(a.at))[0];
+const nameRow=m=>`<div class="name"><span class="cap" style="--cap:${cap(m)}"></span><h3>${esc(m.name)}</h3></div>`;
+function supply(m){let o='';
+  if(m.qty!==null) o+=`<p class="${m.qty<=2?'warn':'soft'}">${m.qty} dose${m.qty===1?'':'s'} left</p>`;
+  if(m.exp){const n=diff(today(),m.exp);o+=n<0?`<p class="warn">Expired ${nice(m.exp)}. Don't use it. Ask your pharmacist for a replacement.</p>`:`<p class="${n<=7?'warn':'soft'}">Use by ${nice(m.exp)}</p>`}
+  return o}
+
+function vToday(){
+  const t=today(), from=add(t,-day(t).getDay());
+  let h=`<h1>${new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'})}</h1>`;
+  if(!db.meds.length) return h+`<p style="margin-top:24px">Add your first medication using the details on its prescription label.</p><div class="row"><button class="go" data-a="med">Add medication</button></div>`;
+  h+='<div class="week" role="img" aria-label="This week\'s schedule. Details are listed below.">';
+  for(let i=0;i<7;i++){const d=add(from,i);h+=`<div class="day${d===t?' now':''}"><span>${DAYS[i]}</span><b>${day(d).getDate()}</b><div class="dots">${db.meds.filter(m=>dueOn(m,d)).map(m=>`<i class="dot ${logFor(m,d)?.status||''}" style="--cap:${cap(m)}"></i>`).join('')}</div></div>`}
+  h+='</div><p class="soft">Filled means taken. Dotted means skipped.</p>';
+  const due=db.meds.filter(m=>dueOn(m,t)).sort((a,b)=>a.time.localeCompare(b.time));
+  h+='<h2>Due today</h2>';
+  if(!due.length) h+='<p class="soft">Nothing scheduled today.</p>';
+  for(const m of due){const l=logFor(m,t),s=lastSite(m);
+    h+=`<div class="item">${nameRow(m)}<p>${esc([doseText(m),clock(m.time)].filter(Boolean).join(' at '))}</p>`;
+    if(l) h+=`<p class="soft">${l.status==='taken'?'Taken':'Skipped'} at ${clock(l.at.slice(11))}${l.site?', '+esc(l.site.toLowerCase()):''}</p><button class="plain" data-a="editlog" data-id="${esc(l.id)}">Edit entry</button>`;
+    else h+=(m.sites&&s?`<p class="soft">Last site: ${esc(s.site.toLowerCase())}, ${nice(s.at.slice(0,10))}</p>`:'')+supply(m)+`<div class="row"><button class="go" data-a="log" data-id="${esc(m.id)}" data-d="${t}">Log dose</button><button data-a="skip" data-id="${esc(m.id)}" data-d="${t}">Skip</button></div>`;
+    h+='</div>'}
+  const miss=[];for(let i=1;i<=3;i++)for(const m of db.meds){const d=add(t,-i);if(dueOn(m,d)&&!logFor(m,d))miss.push([m,d])}
+  if(miss.length){h+='<h2>Not logged</h2><p class="soft">If you missed a dose, follow the label or ask your pharmacist before taking it late.</p>';
+    for(const[m,d]of miss)h+=`<div class="item">${nameRow(m)}<p>${nice(d)}</p><div class="row"><button data-a="log" data-id="${esc(m.id)}" data-d="${d}">Log dose</button><button data-a="skip" data-id="${esc(m.id)}" data-d="${d}">Mark skipped</button></div></div>`}
+  const need=db.meds.filter(m=>m.freq==='needed');
+  if(need.length){h+='<h2>As needed</h2>';for(const m of need){const l=db.logs.filter(l=>l.medId===m.id&&l.status==='taken').sort((a,b)=>b.at.localeCompare(a.at))[0];
+    h+=`<div class="item">${nameRow(m)}<p class="soft">${l?'Last taken '+nice(l.at.slice(0,10))+' at '+clock(l.at.slice(11)):'No doses logged yet'}</p>${supply(m)}<div class="row"><button class="go" data-a="log" data-id="${esc(m.id)}">Log dose</button></div></div>`}}
+  return h}
+function vHist(){
+  let h='<h1>History</h1>';const L=[...db.logs].sort((a,b)=>b.at.localeCompare(a.at));
+  if(!L.length) return h+'<p style="margin-top:20px">Doses you log will appear here.</p>';
+  let last='';h+='<div>';
+  for(const l of L){const d=l.at.slice(0,10);if(d!==last){h+=`</div><h2>${nice(d)}${d.slice(0,4)!==today().slice(0,4)?', '+d.slice(0,4):''}</h2><div>`;last=d}
+    const m=db.meds.find(m=>m.id===l.medId);
+    h+=`<div class="item"><div class="top"><div>${nameRow({name:l.name,cap:m?.cap||0})}<p>${l.status==='taken'?esc([doseText(l),clock(l.at.slice(11))].filter(Boolean).join(' at ')):'Skipped'}</p>${l.site?`<p class="soft">${esc(l.site)}</p>`:''}${l.notes?`<p class="soft">${esc(l.notes)}</p>`:''}</div><button class="plain" data-a="editlog" data-id="${esc(l.id)}" aria-label="Edit ${esc(l.name)} entry">Edit</button></div></div>`}
+  return h+'</div>'}
+function vMeds(){
+  let h='<div class="top"><h1>Medications</h1><button class="go" data-a="med">Add</button></div><div style="margin-top:20px">';
+  if(!db.meds.length) h+='<p>Nothing added yet.</p>';
+  for(const m of db.meds) h+=`<div class="item">${nameRow(m)}<p>${esc([doseText(m),m.route].filter(Boolean).join(', '))}</p><p class="soft">${sched(m)}</p>${supply(m)}${m.notes?`<p class="soft">${esc(m.notes)}</p>`:''}<div class="row"><button data-a="med" data-id="${esc(m.id)}">Edit</button>${m.freq!=='needed'?`<button data-a="cal" data-id="${esc(m.id)}">Add to Calendar</button>`:''}</div></div>`;
+  return h+'</div>'}
+function vBack(){return `<h1>Backup</h1><p style="margin-top:14px">Your log is stored only on this phone. Deleting the app or clearing Safari data erases it, so save a backup now and then.</p>
+<div class="row"><button class="go" data-a="export">Save backup</button><button data-a="import">Restore backup</button></div>
+<h2>For your appointment</h2><p>Export your history as a spreadsheet to share with your doctor or pharmacist.</p><div class="row"><button data-a="csv">Export spreadsheet</button></div>
+<h2>About this log</h2><p class="soft">It records what you enter. It does not check or calculate doses. Follow your prescription label.</p>`}
+function render(){
+  $('#app').innerHTML={today:vToday,hist:vHist,meds:vMeds,back:vBack}[tab]();
+  $('#nav').innerHTML=[['today','Today'],['hist','History'],['meds','Meds'],['back','Backup']].map(([k,n])=>`<button data-a="tab" data-id="${k}" ${k===tab?'aria-current="page"':''}>${n}</button>`).join('')}
+
+const dlg=$('#dlg');
+function sheet(html,fn){dlg.innerHTML=`<form>${html}</form>`;const f=dlg.querySelector('form');f.onsubmit=e=>{e.preventDefault();fn(new FormData(f),f)};dlg.showModal();dlg.scrollTop=0}
+const opts=(a,v)=>a.map(x=>`<option${x===v?' selected':''}>${esc(x)}</option>`).join('');
+function medSheet(m){
+  const n=m||{name:'',dose:'',unit:'mg',route:'Injection',freq:'days',days:[],every:7,start:today(),time:'09:00',sites:true,qty:null,exp:'',notes:'',cap:db.meds.length};
+  const units=['mg','mcg','mL','units','IU','tablet','capsule','spray'];if(n.unit&&!units.includes(n.unit))units.push(n.unit);
+  const routes=['Injection','Oral','Nasal','Topical','Other'];if(n.route&&!routes.includes(n.route))routes.push(n.route);
+  sheet(`<h2 style="margin-top:0">${m?'Edit medication':'Add medication'}</h2><p class="soft">Copy these from your prescription label.</p>
+<label for="f1">Name</label><input id="f1" name="name" required maxlength="80" autocomplete="off" value="${esc(n.name)}">
+<div class="two"><div><label for="f2">Dose</label><input id="f2" name="dose" required inputmode="decimal" pattern="[0-9]*[.,]?[0-9]+" title="A number, such as 2.5" autocomplete="off" value="${esc(n.dose)}"></div><div><label for="f3">Unit</label><select id="f3" name="unit">${opts(units,n.unit)}</select></div></div>
+<label for="f4">How you take it</label><select id="f4" name="route">${opts(routes,n.route)}</select>
+<label for="f5">Schedule</label><select id="f5" name="freq"><option value="days"${n.freq==='days'?' selected':''}>Certain days of the week</option><option value="every"${n.freq==='every'?' selected':''}>Every so many days</option><option value="needed"${n.freq==='needed'?' selected':''}>As needed</option></select>
+<fieldset data-f="days"><legend>Days</legend><div class="pick">${DAYS.map((d,i)=>`<label><input type="checkbox" name="days" value="${i}"${n.days.includes(i)?' checked':''}><span>${d}</span></label>`).join('')}</div></fieldset>
+<div data-f="every"><label for="f6">Days between doses</label><input id="f6" name="every" type="number" inputmode="numeric" min="1" max="365" value="${n.every}"></div>
+<div class="two" data-f="when"><div><label for="f7">Start date</label><input id="f7" name="start" type="date" value="${n.start}"></div><div><label for="f8">Time</label><input id="f8" name="time" type="time" value="${n.time}"></div></div>
+<label class="check"><input type="checkbox" name="sites"${n.sites?' checked':''}>Track injection site</label>
+<div class="two"><div><label for="f9">Doses left</label><input id="f9" name="qty" type="number" inputmode="numeric" min="0" placeholder="Optional" value="${n.qty??''}"></div><div><label for="f10">Use-by date</label><input id="f10" name="exp" type="date" value="${n.exp}"></div></div>
+<label for="f11">Notes</label><textarea id="f11" name="notes" rows="2" maxlength="500">${esc(n.notes)}</textarea>
+<div class="row"><button class="go">Save medication</button><button type="button" data-a="close">Cancel</button>${m?`<button type="button" class="bad" data-a="delmed" data-id="${esc(m.id)}">Delete</button>`:''}</div>`,
+  (d,f)=>{const freq=d.get('freq'),days=d.getAll('days').map(Number);
+    if(freq==='days'&&!days.length) return toast('Pick at least one day.');
+    const o={id:m?.id||uid(),name:d.get('name').trim(),dose:d.get('dose').trim(),unit:d.get('unit'),route:d.get('route'),freq,days,every:Math.max(1,parseInt(d.get('every'))||1),start:d.get('start')||today(),time:d.get('time')||'09:00',sites:!!d.get('sites'),qty:d.get('qty')===''?null:Number(d.get('qty')),exp:d.get('exp'),notes:d.get('notes').trim(),cap:n.cap};
+    if(!o.name) return toast('Enter a name.');
+    if(m) db.meds[db.meds.indexOf(m)]=o; else db.meds.push(o);
+    const moved=m&&['freq','every','start','time'].some(k=>m[k]!==o[k])||m&&m.days.join()!==days.join();
+    if(save()){dlg.close();render();toast(moved?'Medication saved. Update your calendar event too.':'Medication saved')}});
+  const f=dlg.querySelector('form'),show=()=>{const v=f.freq.value;f.querySelector('[data-f=days]').hidden=v!=='days';const e=f.querySelector('[data-f=every]');e.hidden=v!=='every';f.every.disabled=v!=='every';f.querySelector('[data-f=when]').hidden=v==='needed'};
+  f.freq.onchange=show;show()}
+function logSheet(m,due,l){
+  const now=new Date(),s=m&&lastSite(m),n=l||{dose:m.dose,unit:m.unit,at:(due||today())+'T'+(due&&due!==today()?m.time:hm(now)),site:'',notes:''};
+  const showSite=m?.sites||n.site, opt=SITES.includes(n.site)||!n.site?SITES:[...SITES,n.site];
+  sheet(`<h2 style="margin-top:0">${esc(l?l.name:m.name)}</h2>
+<label for="g1">Date and time</label><input id="g1" name="at" type="datetime-local" required value="${n.at}">
+${l?.status==='skipped'?'<p class="soft">Marked as skipped.</p>':`<label for="g2">Dose taken (${esc(n.unit)})</label><input id="g2" name="dose" required inputmode="decimal" pattern="[0-9]*[.,]?[0-9]+" title="A number, such as 2.5" value="${esc(n.dose)}">
+${showSite?`<label for="g3">Injection site</label><select id="g3" name="site"><option value="">Not recorded</option>${opts(opt,n.site)}</select>${s&&!l?`<p class="soft">Last site: ${esc(s.site.toLowerCase())}, ${nice(s.at.slice(0,10))}</p>`:''}`:''}`}
+<label for="g4">Notes</label><textarea id="g4" name="notes" rows="2" maxlength="500" placeholder="Side effects, how you felt">${esc(n.notes)}</textarea>
+<div class="row"><button class="go">${l?'Save entry':'Log dose'}</button><button type="button" data-a="close">Cancel</button>${l?`<button type="button" class="bad" data-a="dellog" data-id="${esc(l.id)}">Delete</button>`:''}</div>`,
+  d=>{const v={at:d.get('at').slice(0,16),notes:d.get('notes').trim()};if(d.has('dose')){v.dose=d.get('dose').trim();v.site=d.get('site')||''}
+    if(l) Object.assign(l,v); else {if(due&&logFor(m,due)) return dlg.close();
+      const counted=m.qty>0;if(counted)m.qty--;db.logs.push({id:uid(),medId:m.id,name:m.name,unit:m.unit,status:'taken',due:due||null,counted,...v})}
+    if(save()){dlg.close();render();toast(l?'Entry saved':'Dose logged')}})}
+
+const icsT=s=>s.replace(/\\/g,'\\\\').replace(/\r?\n/g,'\\n').replace(/[,;]/g,'\\$&');
+function ics(m,title){
+  let d=today()>m.start?today():m.start;for(let i=0;i<400&&!dueOn(m,d);i++)d=add(d,1);
+  const c=s=>s.replace(/[-:]/g,''),st=c(d)+'T'+c(m.time)+'00',rule=m.freq==='days'?'FREQ=WEEKLY;BYDAY='+m.days.map(x=>BY[x]).join(','):'FREQ=DAILY;INTERVAL='+m.every;
+  const link=location.protocol.startsWith('http')?location.href.split(/[?#]/)[0]:'';
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Dose Log//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','BEGIN:VEVENT','UID:'+m.id+'@doselog','DTSTAMP:'+new Date().toISOString().replace(/[-:]|\.\d+/g,''),'DTSTART:'+st,'DURATION:PT10M','RRULE:'+rule,'SUMMARY:'+icsT(title),'TRANSP:TRANSPARENT'];
+  if(link)L.push('URL:'+link);
+  L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:'+icsT(title),'TRIGGER:PT0M','END:VALARM','END:VEVENT','END:VCALENDAR');
+  const fold=s=>{let o='',n=0;for(const ch of s){const b=new TextEncoder().encode(ch).length;if(n+b>73){o+='\r\n ';n=1}o+=ch;n+=b}return o};
+  return L.map(fold).join('\r\n')+'\r\n'}
+function calSheet(m){sheet(`<h2 style="margin-top:0">Add to Calendar</h2><p>${sched(m)}, with an alert.</p>
+<label for="c1">Event title</label><input id="c1" name="title" required maxlength="60" value="Log reminder"><p class="soft">This shows on your lock screen. The medication name is left out.</p>
+<p class="soft">If you added this one before, delete the old event first.</p>
+<div class="row"><button class="go">Open in Calendar</button><button type="button" data-a="calshare" data-id="${esc(m.id)}">Share file</button><button type="button" data-a="close">Cancel</button></div>`,
+  d=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics(m,d.get('title').trim()||'Log reminder')],{type:'text/calendar'}));
+    if(!/iPhone|iPad/.test(navigator.userAgent))a.download='reminder.ics';
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);dlg.close()})}
+async function give(name,text,type){
+  const f=new File([text],name,{type});
+  if(/iPhone|iPad|Android/.test(navigator.userAgent)&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==='AbortError')return}}
+  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id,m=db.meds.find(x=>x.id===id),l=db.logs.find(x=>x.id===id),d=b.dataset.d;
+  switch(b.dataset.a){
+    case'tab':tab=id;render();scrollTo(0,0);break;
+    case'med':medSheet(m);break;
+    case'log':logSheet(m,d);break;
+    case'skip':if(!logFor(m,d)){db.logs.push({id:uid(),medId:m.id,name:m.name,dose:m.dose,unit:m.unit,status:'skipped',due:d,at:d+'T'+(d===today()?hm(new Date()):m.time),site:'',notes:'',counted:false});if(save()){render();toast('Marked skipped')}}break;
+    case'editlog':logSheet(db.meds.find(x=>x.id===l.medId),l.due,l);break;
+    case'dellog':if(confirm('Delete this entry?')){const x=db.meds.find(x=>x.id===l.medId);if(l.counted&&x&&x.qty!==null)x.qty++;db.logs=db.logs.filter(x=>x!==l);save();dlg.close();render()}break;
+    case'delmed':if(confirm('Delete '+m.name+'? Its history stays. Delete its calendar event separately.')){db.meds=db.meds.filter(x=>x!==m);save();dlg.close();render()}break;
+    case'cal':calSheet(m);break;
+    case'calshare':give('reminder.ics',ics(m,$('#c1').value.trim()||'Log reminder'),'text/calendar');break;
+    case'close':dlg.close();break;
+    case'export':give('dose-log-backup-'+today()+'.json',JSON.stringify(db,null,1),'application/json');break;
+    case'import':$('#file').click();break;
+    case'csv':{const q=v=>{v=String(v??'');if(/^[=+\-@\t\r]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'};
+      give('dose-history.csv','\ufeff'+[['Date','Time','Medication','Status','Dose','Unit','Site','Notes'],...[...db.logs].sort((a,b)=>a.at.localeCompare(b.at)).map(l=>[l.at.slice(0,10),l.at.slice(11),l.name,l.status,l.status==='taken'?l.dose:'',l.status==='taken'?l.unit:'',l.site,l.notes])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv')}
+  }});
+$('#file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let x;try{x=clean(JSON.parse(await f.text()))}catch{return toast('That file is not a Dose Log backup.')}
+  if(confirm(`Replace everything on this phone with ${x.meds.length} medication(s) and ${x.logs.length} entries from this backup?`)){const old=db;db=x;if(save())toast('Backup restored');else db=old;render()}};
+let shown=today();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&shown!==today()&&!dlg.open){shown=today();render()}});
+render();
+navigator.storage?.persist?.().catch(()=>{});
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
